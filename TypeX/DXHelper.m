@@ -112,7 +112,9 @@ static const CGFloat DXAppIconSide = 24.0;
             isCustomImagePath = customPath;
             dispatch_semaphore_signal(smp);
         }];
-        dispatch_semaphore_wait(smp, DISPATCH_TIME_FOREVER);
+        if (dispatch_semaphore_wait(smp, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC)) != 0) {
+            NSLog(@"[TypeX] image load completion timed out");
+        }
         
     }else{
         NSArray* imagelistDict = [array filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"%@ IN self.@allKeys" , @"images12"]];
@@ -125,7 +127,9 @@ static const CGFloat DXAppIconSide = 24.0;
             isCustomImagePath = customPath;
             dispatch_semaphore_signal(smp);
         }];
-        dispatch_semaphore_wait(smp, DISPATCH_TIME_FOREVER);
+        if (dispatch_semaphore_wait(smp, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC)) != 0) {
+            NSLog(@"[TypeX] image load completion timed out");
+        }
     }
     if (handler){
         handler(isThirteen, isCustomImagePath);

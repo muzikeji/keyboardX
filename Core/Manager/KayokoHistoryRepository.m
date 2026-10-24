@@ -436,18 +436,18 @@ forItemDictionary:(NSDictionary<NSString *, id> *)dictionary
         return;
     }
 
-    // 主线程上做同步等待是危险的：历史队列可能正在跑首次建库 / 迁移 / 搜索索引
-    // 升级，耗时足以触发系统看门狗把 SpringBoard 强杀。这里加耗时探测，超过
-    // 1 秒即落日志，便于下次直接从设备日志定位是哪个调用堵住了主线程。
+    // 主线程绝不能无界同步等待历史队列：队列可能正在做首次建库 / 迁移 /
+    // 搜索索引升级，原来的 dispatch_sync 会把 SpringBoard 堵到 watchdog 60s 强杀。
+    // 主线程改成有界等待；超时后主线程立即返回，队列里的操作仍可在后台完成。
     if ([NSThread isMainThread]) {
-        uint64_t start = mach_absolute_time();
-        dispatch_sync(_historyQueue, block);
-        static mach_timebase_info_data_t timebase;
-        if (timebase.denom == 0) mach_timebase_info(&timebase);
-        double ms = (double)(mach_absolute_time() - start) * timebase.numer / timebase.denom / 1e6;
-        if (ms > 1000.0) {
-            // 必须用 NSLog：HBLogDebug 在 release 构建里会被编译掉，日志不可见。
-            NSLog(@"Kayoko: [MAIN-THREAD BLOCK] history performSync blocked the main thread for %.0f ms", ms);
+        dispatch_semaphore_t done = dispatch_semaphore_create(0);
+        dispatch_async(_historyQueue, ^{
+            block();
+            dispatch_semaphore_signal(done);
+        });
+        dispatch_time_t deadline = dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC);
+        if (dispatch_semaphore_wait(done, deadline) != 0) {
+            NSLog(@"Kayoko: [MAIN-THREAD BLOCK] history performSync timed out after 5000 ms; main thread released");
         }
         return;
     }

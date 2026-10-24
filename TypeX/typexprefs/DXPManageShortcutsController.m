@@ -172,7 +172,9 @@ static void DXAppendUniqueShortcuts(NSArray *shortcuts,
         isCustomImagePath = customPath;
         dispatch_semaphore_signal(smp);
     }];
-    dispatch_semaphore_wait(smp, DISPATCH_TIME_FOREVER);
+    if (dispatch_semaphore_wait(smp, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC)) != 0) {
+        NSLog(@"[TypeXPrefs] image load completion timed out");
+    }
     if (!isThirteen && isCustomImagePath){
         [cell.imageView setTintColor:[UIColor blackColor]];
     }

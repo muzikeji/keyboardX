@@ -424,7 +424,9 @@ static NSString *const kKayokoCopyVaultDataDirectoryPath = @"/var/mobile/Documen
               });
               [task waitUntilExit];
               terminationStatus = [task terminationStatus];
-              dispatch_group_wait(outputGroup, DISPATCH_TIME_FOREVER);
+              if (dispatch_group_wait(outputGroup, dispatch_time(DISPATCH_TIME_NOW, 60 * NSEC_PER_SEC)) != 0) {
+                NSLog(@"Kayoko: external import output pipe timed out");
+            }
           } @catch (NSException *exception) {
               exceptionReason = [exception reason];
           }
